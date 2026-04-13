@@ -3,19 +3,13 @@ import MetalKit
 import QuartzCore
 import simd
 
-struct GradientUniforms {
-    var resolution: SIMD2<Float>
-    var time: Float
-    var cycleProgress: Float
-}
-
 final class MetalGradientRenderer: NSObject, MTKViewDelegate {
     private let device: MTLDevice
     private let commandQueue: MTLCommandQueue
     private let pipelineState: MTLRenderPipelineState
     private let startTime = CACurrentMediaTime()
 
-    private let cycleDuration: Float = 11.0
+    var configuration = ShaderConfiguration()
 
     init?(mtkView: MTKView) {
         guard let device = mtkView.device else { return nil }
@@ -49,12 +43,34 @@ final class MetalGradientRenderer: NSObject, MTKViewDelegate {
         }
 
         let elapsed = Float(CACurrentMediaTime() - startTime)
-        let phase = (elapsed.truncatingRemainder(dividingBy: cycleDuration)) / cycleDuration
+        let duration = max(configuration.cycleDuration, 0.1)
+        let phase = (elapsed.truncatingRemainder(dividingBy: duration)) / duration
 
         var uniforms = GradientUniforms(
             resolution: SIMD2(Float(view.drawableSize.width), Float(view.drawableSize.height)),
             time: elapsed,
-            cycleProgress: phase
+            cycleProgress: phase,
+            radiusMin: configuration.radiusMin,
+            radiusMax: configuration.radiusMax,
+            thicknessMin: configuration.thicknessMin,
+            thicknessMax: configuration.thicknessMax,
+            introStart: configuration.introStart,
+            introEnd: configuration.introEnd,
+            expandStart: configuration.expandStart,
+            expandEnd: configuration.expandEnd,
+            fadeStart: configuration.fadeStart,
+            fadeEnd: configuration.fadeEnd,
+            stripeAngleDeg: configuration.stripeAngleDeg,
+            stripeWaveFrequency: configuration.stripeWaveFrequency,
+            stripeDensity: configuration.stripeDensity,
+            refractMain: configuration.refractMain,
+            refractJitter: configuration.refractJitter,
+            microShift: configuration.microShift,
+            prismBase: configuration.prismBase,
+            prismHighlight: configuration.prismHighlight,
+            prismShadow: configuration.prismShadow,
+            shadowStripeFrequency: configuration.shadowStripeFrequency,
+            shadowStripeStrength: configuration.shadowStripeStrength
         )
 
         encoder.setRenderPipelineState(pipelineState)

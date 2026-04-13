@@ -8,9 +8,12 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StateObject private var shaderSettings = ShaderSettings()
+    @State private var showsSettings = false
+
     var body: some View {
         ZStack {
-            MetalGradientView()
+            MetalGradientView(configuration: shaderSettings.configuration)
                 .ignoresSafeArea()
 
             VStack {
@@ -43,15 +46,21 @@ struct ContentView: View {
 
                 Spacer()
 
-                Text("Dark Appearance")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 7)
-                    .background(.white.opacity(0.10))
-                    .clipShape(Capsule())
-                    .padding(.bottom, 26)
+                Button(action: { showsSettings = true }) {
+                    Text("Settings")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 7)
+                        .background(.white.opacity(0.10))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, 26)
             }
+        }
+        .sheet(isPresented: $showsSettings) {
+            ShaderSettingsSheet(settings: shaderSettings)
         }
     }
 }

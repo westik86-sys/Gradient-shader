@@ -2,6 +2,8 @@ import MetalKit
 import SwiftUI
 
 struct MetalGradientView: UIViewRepresentable {
+    var configuration: ShaderConfiguration
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -18,12 +20,15 @@ struct MetalGradientView: UIViewRepresentable {
         guard let renderer = MetalGradientRenderer(mtkView: view) else {
             return view
         }
+        renderer.configuration = configuration
         context.coordinator.renderer = renderer
         view.delegate = renderer
         return view
     }
 
-    func updateUIView(_ uiView: MTKView, context: Context) {}
+    func updateUIView(_ uiView: MTKView, context: Context) {
+        context.coordinator.renderer?.configuration = configuration
+    }
 
     final class Coordinator {
         var renderer: MetalGradientRenderer?

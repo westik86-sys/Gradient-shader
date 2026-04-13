@@ -10,6 +10,31 @@ struct GradientUniforms {
     float2 resolution;
     float time;
     float cycleProgress;
+
+    float radiusMin;
+    float radiusMax;
+    float thicknessMin;
+    float thicknessMax;
+
+    float introStart;
+    float introEnd;
+    float expandStart;
+    float expandEnd;
+    float fadeStart;
+    float fadeEnd;
+
+    float stripeAngleDeg;
+    float stripeWaveFrequency;
+    float stripeDensity;
+    float refractMain;
+    float refractJitter;
+    float microShift;
+
+    float prismBase;
+    float prismHighlight;
+    float prismShadow;
+    float shadowStripeFrequency;
+    float shadowStripeStrength;
 };
 
 float hash21(float2 p) {
@@ -63,20 +88,20 @@ fragment float4 gradientFragment(VertexOut in [[stage_in]],
     float t = u.time;
     float phase = u.cycleProgress;
 
-    float intro = smoothstep(0.02, 0.16, phase);
-    float expand = easeInOut(smoothstep(0.10, 0.72, phase));
-    float fadeOut = 1.0 - smoothstep(0.83, 1.0, phase);
+    float intro = smoothstep(u.introStart, u.introEnd, phase);
+    float expand = easeInOut(smoothstep(u.expandStart, u.expandEnd, phase));
+    float fadeOut = 1.0 - smoothstep(u.fadeStart, u.fadeEnd, phase);
     float pulse = 0.94 + 0.06 * sin(t * 1.7);
 
-    float radius = mix(0.16, 1.04, expand);
-    float thickness = mix(0.085, 0.115, expand);
+    float radius = mix(u.radiusMin, u.radiusMax, expand);
+    float thickness = mix(u.thicknessMin, u.thicknessMax, expand);
 
-    const float stripeAngle = 38.0 * 0.01745329251;
+    float stripeAngle = u.stripeAngleDeg * 0.01745329251;
     float2 diagonal = rotate2D(p, stripeAngle);
-    float stripeWave = 0.5 + 0.5 * sin(diagonal.x * 66.0 - t * 0.9);
+    float stripeWave = 0.5 + 0.5 * sin(diagonal.x * u.stripeWaveFrequency - t * 0.9);
     float stripeMask = 0.20 + 0.80 * pow(stripeWave, 4.0);
 
-    float stripeCells = diagonal.x * 18.2;
+    float stripeCells = diagonal.x * u.stripeDensity;
     float stripeIndex = floor(stripeCells);
     float stripePhase = fract(stripeCells);
     float stripeCenter = 1.0 - abs(stripePhase * 2.0 - 1.0);
@@ -84,12 +109,12 @@ fragment float4 gradientFragment(VertexOut in [[stage_in]],
     float edgeFeather = pow(stripeCenter, 1.25);
     float prismHighlight = smoothstep(0.03, 0.20, stripePhase) * (1.0 - smoothstep(0.20, 0.38, stripePhase));
     float prismShadow = smoothstep(0.36, 0.84, stripePhase) * (1.0 - smoothstep(0.84, 0.98, stripePhase));
-    float prismModulation = 0.62 + prismHighlight * 0.58 - prismShadow * 0.34;
+    float prismModulation = u.prismBase + prismHighlight * u.prismHighlight - prismShadow * u.prismShadow;
 
     float parity = fmod(stripeIndex, 2.0);
     float alternator = mix(-1.0, 1.0, parity);
     float jitter = (hash21(float2(stripeIndex, 6.17)) - 0.5) * 2.0;
-    float refractAmount = (0.028 * alternator + 0.015 * jitter) * edgeFeather;
+    float refractAmount = (u.refractMain * alternator + u.refractJitter * jitter) * edgeFeather;
 
     float2 stripeNormal = normalize(float2(cos(stripeAngle), -sin(stripeAngle)));
     float2 stripeTangent = float2(stripeNormal.y, -stripeNormal.x);
@@ -100,7 +125,7 @@ fragment float4 gradientFragment(VertexOut in [[stage_in]],
 
     for (int i = 0; i < 7; ++i) {
         float shift = float(i) * 0.042;
-        float microShift = sin(t * 0.7 + stripeIndex * 0.11 + float(i) * 0.6) * 0.006;
+        float microShift = sin(t * 0.7 + stripeIndex * 0.11 + float(i) * 0.6) * u.microShift;
         float2 refractedP = p + stripeNormal * (refractAmount * (1.0 + float(i) * 0.08));
         refractedP += stripeTangent * microShift * edgeFeather;
         float2 pp = refractedP + flowDir * shift;
@@ -127,7 +152,7 @@ fragment float4 gradientFragment(VertexOut in [[stage_in]],
     float vignette = smoothstep(1.28, 0.10, length(p));
     float3 background = float3(0.015, 0.020, 0.040) + float3(0.012, 0.018, 0.040) * vignette;
 
-    float shadowStripes = 0.38 + 0.62 * pow(0.5 + 0.5 * sin(diagonal.x * 28.0), 2.0);
+    float shadowStripes = 0.38 + u.shadowStripeStrength * pow(0.5 + 0.5 * sin(diagonal.x * u.shadowStripeFrequency), 2.0);
     background *= shadowStripes;
 
     float grain = (hash21(uv * u.resolution.xy + t * 60.0) - 0.5) * 0.018;
