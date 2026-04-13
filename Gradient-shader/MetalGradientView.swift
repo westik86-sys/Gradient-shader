@@ -23,6 +23,11 @@ struct MetalGradientView: UIViewRepresentable {
         renderer.configuration = configuration
         context.coordinator.renderer = renderer
         view.delegate = renderer
+
+        let tapRecognizer = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
+        tapRecognizer.cancelsTouchesInView = false
+        view.addGestureRecognizer(tapRecognizer)
+
         return view
     }
 
@@ -30,7 +35,12 @@ struct MetalGradientView: UIViewRepresentable {
         context.coordinator.renderer?.configuration = configuration
     }
 
-    final class Coordinator {
+    final class Coordinator: NSObject {
         var renderer: MetalGradientRenderer?
+
+        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let view = recognizer.view else { return }
+            renderer?.triggerRing(at: recognizer.location(in: view), in: view.bounds.size)
+        }
     }
 }

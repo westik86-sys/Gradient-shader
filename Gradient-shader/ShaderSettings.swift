@@ -35,8 +35,11 @@ struct ShaderConfiguration {
 
 struct GradientUniforms {
     var resolution: SIMD2<Float>
+    var touchPosition: SIMD2<Float>
     var time: Float
+    var effectTime: Float
     var cycleProgress: Float
+    var touchActive: Float
 
     var radiusMin: Float
     var radiusMax: Float

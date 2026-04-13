@@ -8,8 +8,11 @@ struct VertexOut {
 
 struct GradientUniforms {
     float2 resolution;
+    float2 touchPosition;
     float time;
+    float effectTime;
     float cycleProgress;
+    float touchActive;
 
     float radiusMin;
     float radiusMax;
@@ -82,22 +85,29 @@ vertex VertexOut gradientVertex(uint vertexID [[vertex_id]]) {
 fragment float4 gradientFragment(VertexOut in [[stage_in]],
                                  constant GradientUniforms& u [[buffer(0)]]) {
     float2 uv = in.uv;
-    float2 p = uv - 0.5;
-    p.x *= u.resolution.x / max(u.resolution.y, 1.0);
+    float aspect = u.resolution.x / max(u.resolution.y, 1.0);
 
-    float t = u.time;
+    float2 centeredP = uv - 0.5;
+    centeredP.x *= aspect;
+
+    float2 p = uv - u.touchPosition;
+    p.x *= aspect;
+
+    float t = u.effectTime;
+    float backgroundTime = u.time;
     float phase = u.cycleProgress;
 
     float intro = smoothstep(u.introStart, u.introEnd, phase);
-    float expand = easeInOut(smoothstep(u.expandStart, u.expandEnd, phase));
+    float expand = easeInOut(smoothstep(0.0, u.expandEnd, phase));
     float fadeOut = 1.0 - smoothstep(u.fadeStart, u.fadeEnd, phase);
     float pulse = 0.94 + 0.06 * sin(t * 1.7);
 
-    float radius = mix(u.radiusMin, u.radiusMax, expand);
-    float thickness = mix(u.thicknessMin, u.thicknessMax, expand);
+    float radius = mix(0.0, u.radiusMax, expand);
+    float thickness = mix(0.012, u.thicknessMax, expand);
 
     float stripeAngle = u.stripeAngleDeg * 0.01745329251;
     float2 diagonal = rotate2D(p, stripeAngle);
+    float2 backgroundDiagonal = rotate2D(centeredP, stripeAngle);
     float stripeWave = 0.5 + 0.5 * sin(diagonal.x * u.stripeWaveFrequency - t * 0.9);
     float stripeMask = 0.20 + 0.80 * pow(stripeWave, 4.0);
 
@@ -149,19 +159,19 @@ fragment float4 gradientFragment(VertexOut in [[stage_in]],
     float centerDarkMask = smoothstep(0.03, 0.56, length(p));
     float ringIntensity = bandAccum * stripeMask * prismModulation * centerDarkMask * intro * fadeOut * pulse;
 
-    float vignette = smoothstep(1.28, 0.10, length(p));
+    float vignette = smoothstep(1.28, 0.10, length(centeredP));
     float3 background = float3(0.015, 0.020, 0.040) + float3(0.012, 0.018, 0.040) * vignette;
 
-    float shadowStripes = 0.38 + u.shadowStripeStrength * pow(0.5 + 0.5 * sin(diagonal.x * u.shadowStripeFrequency), 2.0);
+    float shadowStripes = 0.38 + u.shadowStripeStrength * pow(0.5 + 0.5 * sin(backgroundDiagonal.x * u.shadowStripeFrequency), 2.0);
     background *= shadowStripes;
 
-    float grain = (hash21(uv * u.resolution.xy + t * 60.0) - 0.5) * 0.018;
+    float grain = (hash21(uv * u.resolution.xy + backgroundTime * 60.0) - 0.5) * 0.018;
     background += grain;
 
     float3 color = background;
-    color += ringAccum * ringIntensity;
+    color += ringAccum * ringIntensity * u.touchActive;
 
-    float glow = pow(clamp(bandAccum, 0.0, 1.0), 1.35) * 0.26 * intro * fadeOut;
+    float glow = pow(clamp(bandAccum, 0.0, 1.0), 1.35) * 0.26 * intro * fadeOut * u.touchActive;
     color += float3(0.20, 0.30, 0.60) * glow;
 
     return float4(saturate(color), 1.0);
