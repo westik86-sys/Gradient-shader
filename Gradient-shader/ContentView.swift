@@ -35,11 +35,11 @@ struct ContentView: View {
 
                 Spacer()
 
-                Text("Shader\nAnimation")
+                Text("Что-то\nкрасивое")
                     .font(.system(size: 52, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(5)
+                    .lineSpacing(0)
                     .shadow(color: .black.opacity(0.45), radius: 8, x: 0, y: 3)
                     .padding(.horizontal, 28)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,7 +47,7 @@ struct ContentView: View {
                 Spacer()
 
                 Button(action: { showsSettings = true }) {
-                    Text("Settings")
+                    Text("Настройки")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.75))
                         .padding(.horizontal, 18)
