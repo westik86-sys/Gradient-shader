@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Security
 import simd
 
 struct ShaderConfiguration {
@@ -68,7 +69,7 @@ struct GradientUniforms {
 }
 
 final class ShaderSettings: ObservableObject {
-    private static let storageKey = "shader.configuration.v1"
+    private static let presetStore = ShaderPresetStore(storageKey: "shader.configuration.v1")
 
     @Published var configuration = ShaderConfiguration()
 
@@ -83,14 +84,67 @@ final class ShaderSettings: ObservableObject {
     func savePreset() {
         let encoder = JSONEncoder()
         guard let data = try? encoder.encode(CodableConfiguration(from: configuration)) else { return }
-        UserDefaults.standard.set(data, forKey: Self.storageKey)
+        Self.presetStore.save(data)
     }
 
     func loadPreset() {
-        guard let data = UserDefaults.standard.data(forKey: Self.storageKey) else { return }
+        guard let data = Self.presetStore.load() else { return }
         let decoder = JSONDecoder()
         guard let stored = try? decoder.decode(CodableConfiguration.self, from: data) else { return }
         configuration = stored.asRuntime()
+    }
+}
+
+private struct ShaderPresetStore {
+    let storageKey: String
+
+    func save(_ data: Data) {
+        UserDefaults.standard.set(data, forKey: storageKey)
+        saveToKeychain(data)
+    }
+
+    func load() -> Data? {
+        if let data = UserDefaults.standard.data(forKey: storageKey) {
+            return data
+        }
+
+        guard let data = loadFromKeychain() else { return nil }
+        UserDefaults.standard.set(data, forKey: storageKey)
+        return data
+    }
+
+    private var keychainQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Pavel-Korostelev.Gradient-shader",
+            kSecAttrAccount as String: storageKey
+        ]
+    }
+
+    private func saveToKeychain(_ data: Data) {
+        var addQuery = keychainQuery
+        addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        addQuery[kSecValueData as String] = data
+
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        if addStatus == errSecDuplicateItem {
+            let updateAttributes: [String: Any] = [
+                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
+                kSecValueData as String: data
+            ]
+            SecItemUpdate(keychainQuery as CFDictionary, updateAttributes as CFDictionary)
+        }
+    }
+
+    private func loadFromKeychain() -> Data? {
+        var query = keychainQuery
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        query[kSecReturnData as String] = true
+
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess else { return nil }
+        return result as? Data
     }
 }
 
