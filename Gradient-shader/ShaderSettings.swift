@@ -116,7 +116,7 @@ private struct ShaderPresetStore {
     private var keychainQuery: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Bundle.main.bundleIdentifier ?? "Pavel-Korostelev.Gradient-shader",
+            kSecAttrService as String: Bundle.main.bundleIdentifier ?? "com.westik86sys.gradientshader",
             kSecAttrAccount as String: storageKey
         ]
     }
